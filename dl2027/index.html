@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Door</title>
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0f1115;color:#e8e9ec;font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+form{width:min(380px,90vw);display:grid;gap:14px}h1{font-size:20px;margin:0}p{margin:0;color:#9aa0aa;font-size:14px}
+input{font:inherit;padding:12px 14px;border-radius:10px;border:1px solid #2c313a;background:#171a20;color:inherit}
+button{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:#3b82f6;color:#fff}.err{color:#f87171}
+</style></head><body><p id="msg">Opening…</p>
+<script>
+(function () {
+  var REPO = 'diamondkingacedemy-hash/hq-cloud';
+  var page = /\/dl2027\/(index\.html)?$/.test(location.pathname) ? 'dl2027/index.html' : 'index.html';
+  function ask(err) {
+    document.body.innerHTML = '<form><h1>Private</h1><p>Paste your GitHub read key (it stays on this device).</p><input type="password" autocomplete="off" required aria-label="GitHub read key"><button type="submit">Open</button>' + (err ? '<p class="err" role="alert">' + err + '</p>' : '') + '</form>';
+    var f = document.querySelector('form');
+    f.addEventListener('submit', function (e) { e.preventDefault(); localStorage.setItem('hqGhToken', f.querySelector('input').value.trim()); open(); });
+    f.querySelector('input').focus();
+  }
+  async function open() {
+    var t = localStorage.getItem('hqGhToken');
+    if (!t) return ask('');
+    var r, u = 'https://api.github.com/repos/' + REPO + '/contents/' + page + '?ref=main';
+    try { r = await fetch(u, { cache: 'no-store', headers: { Authorization: 'Bearer ' + t, Accept: 'application/vnd.github.raw+json' } }); if (r.ok && window.caches) await (await caches.open('hqc-off')).put(u, r.clone()); }
+    catch (e) { r = window.caches && await caches.match(u); if (!r) { var m = document.getElementById('msg'); if (m) m.textContent = 'No internet, and no offline copy is saved on this device yet. Open it once while online.'; return; } }
+    if (r.status === 401 || r.status === 403 || r.status === 404) { localStorage.removeItem('hqGhToken'); return ask('That key did not open it (HTTP ' + r.status + '). It may be expired or not given "Contents: Read" on hq-cloud.'); }
+    if (!r.ok) return ask('GitHub answered HTTP ' + r.status + '. Try again in a minute.');
+    var html = await r.text();
+    document.open(); document.write(html); document.close();
+  }
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  open();
+})();
+</script></body></html>
